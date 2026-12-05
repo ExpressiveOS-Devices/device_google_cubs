@@ -109,21 +109,32 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, packages/modules/Virtualization/apex/product_packages.mk)
 PRODUCT_BUILD_PVMFW_IMAGE := true
 
+WITH_MICROG ?= false
+ifeq ($(WITH_MICROG),true)
+WITH_GMS := false
+endif
+WITH_GMS ?= true
+
 # Adaptive Connectivity Services (SCONE) and Google Fi (Tycho): vendor/gms
 # defines both modules in Android.mk, but gms_full.mk's PRODUCT_MANUFACTURER
 # filter doesn't match inside inherit-product. Install them from here, along
 # with SCONE's privileged-permission allowlist and stock's sysconfig entries.
+ifeq ($(WITH_GMS),true)
 PRODUCT_PACKAGES += \
     SCONE-v77459 \
     Tycho
 
 PRODUCT_COPY_FILES += \
     device/google/cubs/configs/permissions/privapp-permissions-cubs-scone.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-cubs-scone.xml \
-    device/google/cubs/configs/sysconfig/cubs-scone.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/cubs-scone.xml
-
-# Keep Google Play services from preparing Google's OTAs (configs/sysconfig/disable-google-ota.xml).
-PRODUCT_COPY_FILES += \
+    device/google/cubs/configs/sysconfig/cubs-scone.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/cubs-scone.xml \
     device/google/cubs/configs/sysconfig/disable-google-ota.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/disable-google-ota.xml
+else
+# Standalone privapp-permissions for kept stock Pixel hardware/carrier/camera/eSIM
+# priv-apps when vendor/gms is omitted (Vanilla / microG builds).
+PRODUCT_COPY_FILES += \
+    device/google/cubs/configs/permissions/privapp-permissions-cubs-vanilla-product.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-cubs-vanilla-product.xml \
+    device/google/cubs/configs/permissions/privapp-permissions-cubs-vanilla-system_ext.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-cubs-vanilla-system_ext.xml
+endif
 
 # Characteristics
 PRODUCT_CHARACTERISTICS := nosdcard
@@ -140,6 +151,11 @@ $(call inherit-product, vendor/google/cubs-images/cubs-images.mk)
 
 # Proprietary system_ext/product blobs (extract-files.py)
 $(call inherit-product, vendor/google/cubs/cubs-vendor.mk)
+
+# GMS-dependent Google AI / Assistant / Hotword / Now Playing blobs
+ifeq ($(WITH_GMS),true)
+$(call inherit-product-if-exists, vendor/google/cubs-gms/cubs-gms-vendor.mk)
+endif
 
 # Face unlock enrollment app's user types, from stock preinstalled-packages-tuscany.xml
 PRODUCT_COPY_FILES += \
