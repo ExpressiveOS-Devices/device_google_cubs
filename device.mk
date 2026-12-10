@@ -115,6 +115,13 @@ WITH_GMS := false
 endif
 WITH_GMS ?= true
 
+# Satellite needs SCONE, so non-GMS builds ship no satellite service; hide the
+# feature the stock vendor image declares.
+ifneq ($(WITH_GMS),true)
+PRODUCT_COPY_FILES += \
+    device/google/cubs/configs/sysconfig/satellite-unavailable-vanilla.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/satellite-unavailable-vanilla.xml
+endif
+
 # Adaptive Connectivity Services (SCONE) and Google Fi (Tycho): vendor/gms
 # defines both modules in Android.mk, but gms_full.mk's PRODUCT_MANUFACTURER
 # filter doesn't match inside inherit-product. Install them from here, along
@@ -122,6 +129,7 @@ WITH_GMS ?= true
 ifeq ($(WITH_GMS),true)
 PRODUCT_PACKAGES += \
     SCONE-v77459 \
+    SystemUIOverlayCubsGms \
     Tycho
 
 PRODUCT_COPY_FILES += \
@@ -134,6 +142,11 @@ else
 PRODUCT_COPY_FILES += \
     device/google/cubs/configs/permissions/privapp-permissions-cubs-vanilla-product.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-cubs-vanilla-product.xml \
     device/google/cubs/configs/permissions/privapp-permissions-cubs-vanilla-system_ext.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-cubs-vanilla-system_ext.xml
+
+# Pixel experience feature flags, which vendor/gms's sysconfig declares on GApps
+# builds and the kept stock telephony/eSIM/satellite apps check.
+PRODUCT_COPY_FILES += \
+    device/google/cubs/configs/sysconfig/pixel-experience-vanilla.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/pixel-experience-vanilla.xml
 endif
 
 # Characteristics
